@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Marathi AI Audio</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest"></script>
+</head>
+
+<body>
+
+<h2>Marathi AI – Recorded Audio</h2>
+<h1 id="result">–</h1>
+
+<video id="webcam" autoplay></video>
+<audio id="audio"></audio>
+
+<script>
+const URL = "PASTE_YOUR_TEACHABLE_MACHINE_LINK_HERE/";
+
+let model, webcam, last = "";
+
+const audioMap = {
+  "क": "audio/ka.mp3",
+  "ख": "audio/kha.mp3",
+  "ग": "audio/ga.mp3"
+};
+
+async function init() {
+  model = await tmImage.load(URL+"model.json", URL+"metadata.json");
+  webcam = new tmImage.Webcam(300,300,true);
+  await webcam.setup();
+  await webcam.play();
+  document.getElementById("webcam").srcObject = webcam.webcam;
+  window.requestAnimationFrame(loop);
+}
+
+async function loop() {
+  webcam.update();
+  await predict();
+  requestAnimationFrame(loop);
+}
+
+async function predict() {
+  const p = await model.predict(webcam.canvas);
+  let best = p.reduce((a,b)=> a.probability>b.probability?a:b);
+
+  if(best.probability>0.9 && best.className!==last){
+    last = best.className;
+    document.getElementById("result").innerText = best.className;
+    playAudio(best.className);
+  }
+}
+
+function playAudio(c){
+  let a = document.getElementById("audio");
+  if(audioMap[c]){
+    a.src = audioMap[c];
+    a.play();
+  }
+}
+
+init();
+</script>
+
+</body>
+</html>
